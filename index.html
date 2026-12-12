@@ -109,10 +109,13 @@ table.res tr.foot td{background:var(--bg);font-weight:600}
 .empty{padding:26px 8px;text-align:center;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.88rem;max-width:90vw;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
-.cardscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.cardscroll{overflow:hidden;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.cardscroll .card{margin:0 auto;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 
-/* Report card paper: fixed light colours, rounded frame like the printed school form */
-.card{background:var(--paper);color:var(--paper-ink);border:3px solid #111;border-radius:36px;padding:16px 18px 18px;font-family:var(--body);font-size:12px;line-height:1.35;min-width:690px}
+/* Report card paper: earlier design, sized as an A4 sheet whose frame covers about 90% of the page (200 x 282 mm) */
+.card{background:var(--paper);color:var(--paper-ink);border:3px solid #111;border-radius:36px;padding:16px 18px 18px;font-family:var(--body);font-size:11.5px;line-height:1.35;box-sizing:border-box;width:200mm;height:282mm;display:flex;flex-direction:column;justify-content:space-between;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card .ids{display:flex;flex-direction:column;gap:8px}
+.card .ids .line{margin-top:0}
 .card .hd{display:grid;grid-template-columns:86px 1fr 86px;align-items:center;gap:8px;text-align:center}
 .card .logo{width:82px;height:82px;border-radius:50%;object-fit:cover;display:block}
 .card .logo.none{visibility:hidden}
@@ -145,7 +148,7 @@ table.res tr.foot td{background:var(--bg);font-weight:600}
   body{padding:0;background:#fff}
   #app,.toast{display:none!important}
   #printRoot{display:block!important}
-  #printRoot .card{min-width:0;font-size:11px;break-after:page;page-break-after:always}
+  #printRoot .card{margin:7.5mm auto 0;break-after:page;page-break-after:always}
   #printRoot .card:last-child{break-after:auto;page-break-after:auto}
   #printRoot .sheetwrap table{width:100%;border-collapse:collapse;font-size:10px}
   #printRoot .sheetwrap th,#printRoot .sheetwrap td{border:1px solid #111;padding:2px 4px;text-align:center;color:#111}
@@ -461,9 +464,10 @@ function cardHTML(cid,sid){
   var c=S.classes[cid],t=T(cid),st=S.settings,r=compute(c,t);
   var row=r.rows.filter(function(x){return x.s.id===sid})[0],ex=t.extra[sid]||{},gp=gradeOf(Math.round(row.pct)),has0=r.active.length>0;
   var examined=r.rows.filter(function(x){return c.subjects.some(function(sub){return entered((t.scores[sub]||{})[x.s.id])})}).length;
+  var rh=Math.max(4.5,Math.min(10,114/Math.max(1,c.subjects.length))).toFixed(2);
   var body=c.subjects.map(function(sub,i){
     var v=(t.scores[sub]||{})[sid],has=entered(v),tot=has?totalOf(v):null,g=has?gradeOf(tot):null,ss=r.stat[sub];
-    return '<tr><td>'+(i+1)+'</td><td class="l">'+esc(sub)+'</td><td>'+(has?fmt(clampScore(v[0],40)):'')+'</td><td>'+(has?fmt(clampScore(v[1],60)):'')+'</td><td>'+(has?fmt(tot):'')+'</td><td>'+(ss.avg!==null?ss.avg.toFixed(0):'')+'</td><td>'+(has?ord(ss.pos[sid]):'')+'</td><td>'+(g?g.g:'')+'</td><td class="rm">'+(g?g.r:'')+'</td><td></td></tr>';
+    return '<tr style="height:'+rh+'mm"><td>'+(i+1)+'</td><td class="l">'+esc(sub)+'</td><td>'+(has?fmt(clampScore(v[0],40)):'')+'</td><td>'+(has?fmt(clampScore(v[1],60)):'')+'</td><td>'+(has?fmt(tot):'')+'</td><td>'+(ss.avg!==null?ss.avg.toFixed(0):'')+'</td><td>'+(has?ord(ss.pos[sid]):'')+'</td><td>'+(g?g.g:'')+'</td><td class="rm">'+(g?g.r:'')+'</td><td></td></tr>';
   }).join('');
   var chars=CHARS.map(function(k){return '<tr><td class="l">'+k+':</td><td>'+esc((ex.char||{})[k]||'')+'</td><td></td></tr>'}).join('');
   var key=GK.slice().reverse().map(function(g,i){return '<tr><td>'+GK_LABELS[i]+'</td><td>'+g[1]+'</td><td>'+g[2]+'</td></tr>'}).join('');
@@ -472,8 +476,8 @@ function cardHTML(cid,sid){
   var cols='<colgroup><col style="width:28px"><col><col style="width:36px"><col style="width:36px"><col style="width:40px"><col style="width:48px"><col style="width:44px"><col style="width:38px"><col style="width:84px"><col style="width:66px"></colgroup>';
   var heads=['C.A (40%)','EXAM (60%)','TOTAL (100%)','CLASS AVERAGE','POSITION','GRADE','REMARK','SIGNATURE'].map(function(h){return '<th class="v">'+h+'</th>'}).join('');
   return '<div class="card"><div class="hd">'+logo+'<div><div class="sc">'+esc(st.school)+'</div><div class="lg">'+esc(st.lga)+'</div><div class="mt">MOTTO '+esc(st.motto)+'</div></div><span class="logo none"></span></div>'+
-   '<div class="line">'+fl('NAME:',row.s.name,'w2')+fl('TERM',st.term.toUpperCase())+fl('YEAR',st.session)+'</div>'+
-   '<div class="line">'+fl('CLASS:',c.name)+fl('ATTENDANCE:',ex.days||'')+fl('DAY OUT OF:',t.days||'')+fl('PERCENTAGE:',has0?Math.round(row.pct):'')+fl('GRADE:',has0?gp.g:'')+'</div>'+
+   '<div class="ids"><div class="line">'+fl('NAME:',row.s.name,'w2')+fl('TERM',st.term.toUpperCase())+fl('YEAR',st.session)+'</div>'+
+   '<div class="line">'+fl('CLASS:',c.name)+fl('ATTENDANCE:',ex.days||'')+fl('DAY OUT OF:',t.days||'')+fl('PERCENTAGE:',has0?Math.round(row.pct):'')+fl('GRADE:',has0?gp.g:'')+'</div></div>'+
    '<table class="main">'+cols+'<thead><tr><th>S/N</th><th class="subj">SUBJECTS</th>'+heads+'</tr></thead><tbody>'+body+'</tbody></table>'+
    '<div class="below"><table class="chars"><thead><tr><th>CHARACTER DEVELOPMENT</th><th style="width:20%">GRADE</th><th style="width:28%">SIGNATURE</th></tr></thead><tbody>'+chars+'</tbody></table><span></span><table class="gk"><thead><tr><th>SCORES</th><th>GRADE</th><th>REMARKS</th></tr></thead><tbody>'+key+'</tbody></table></div>'+
    '<div class="foot"><div>'+
@@ -520,10 +524,19 @@ function shareView(){
 function render(){
   $('#app').innerHTML=V.screen==='home'?homeView():classView();
   if(V.screen==='class'&&V.tab==='scores')updateProgress();
+  fitCards();
 }
+function fitCards(){
+  [].forEach.call(document.querySelectorAll('.cardscroll'),function(w){
+    var c=w.firstElementChild;if(!c)return;
+    var k=Math.min(1,(w.clientWidth-22)/756);
+    c.style.zoom=k>0?k:1;
+  });
+}
+window.addEventListener('resize',fitCards);
 function printHTML(html,orient){
   $('#printRoot').innerHTML=html;
-  $('#pageStyle').textContent='@page{size:A4 '+orient+';margin:10mm}';
+  $('#pageStyle').textContent='@page{size:A4 '+orient+';margin:'+(orient==='portrait'?'0':'10mm')+'}';
   try{window.print()}catch(e){}
   toast('If no print window opened, open this app in your browser or from the saved file.');
 }
